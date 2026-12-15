@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#071007" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Meteo Console" />
+  <title>METEO CONSOLE</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
+  <link rel="icon" href="icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="style.css?v=1" />
+</head>
+<body>
+
+  <button id="update-banner" class="update-banner" type="button" hidden>Update ready, tap to refresh</button>
+
+  <header class="status-bar" data-inert-root>
+    <div class="status-left">METEO CONSOLE // LOCAL OBS</div>
+    <div class="status-actions">
+      <span id="sync-pill" class="sync-pill">LOCAL</span>
+      <button type="button" id="sync-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="sync-modal">SYNC</button>
+      <button type="button" id="export-btn">EXPORT</button>
+      <label class="status-btn" for="import-file">IMPORT
+        <input id="import-file" type="file" accept="application/json,.json" />
+      </label>
+    </div>
+    <div class="status-right" id="clock">--:--</div>
+  </header>
+
+  <main id="app" data-inert-root>
+    <section id="map-screen" class="screen active">
+      <div class="panel map-panel">
+        <div class="panel-header map-toolbar">
+          <span class="panel-title">▸ VIEWPORT</span>
+          <div class="search-box">
+            <input type="text" id="address-input" placeholder="Enter address or place..." enterkeyhint="search" autocomplete="off" />
+            <button type="button" id="search-btn">GO</button>
+          </div>
+          <span class="panel-status" id="net-status">LIVE</span>
+        </div>
+        <div id="map"></div>
+      </div>
+    </section>
+
+    <section id="learn-screen" class="screen">
+      <div class="panel learn-panel">
+        <div class="panel-header">
+          <span class="panel-title">▸ DATABASE // METEOROLOGY</span>
+        </div>
+        <div class="learn-content">
+          <p class="terminal-text">[ SYSTEM READY ]</p>
+          <p class="terminal-text">Observations stay on this device, even offline.</p>
+          <p class="terminal-text">SYNC makes a code on one device. Enter that same code on the other. The code is the key, so keep it somewhere safe.</p>
+          <p class="terminal-text">EXPORT downloads meteo-locations.json. IMPORT merges that file back in.</p>
+          <p class="terminal-text dim">Topics will be added here.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="location-panel" class="location-panel" hidden data-inert-root>
+    <div class="panel-header">
+      <span class="panel-title" id="panel-title">▸ LOCATION</span>
+      <button id="close-panel" class="close-btn" type="button" aria-label="Close location">✕</button>
+    </div>
+    <div class="panel-body" id="panel-body">
+      <div id="observations-list" class="observations-list"></div>
+      <div class="log-form" id="log-form">
+        <div class="form-section">
+          <label for="obs-title">TITLE</label>
+          <input type="text" id="obs-title" placeholder="Morning check / Storm coming / Evening walk..." autocomplete="off" enterkeyhint="next" />
+        </div>
+
+        <div class="form-section">
+          <label for="obs-temp">TEMPERATURE</label>
+          <input type="text" id="obs-temp" placeholder="Hot / Warm / Mild / Cool / Cold..." autocomplete="off" />
+          <div class="chips" data-target="obs-temp">
+            <button type="button">Hot</button>
+            <button type="button">Warm</button>
+            <button type="button">Mild</button>
+            <button type="button">Cool</button>
+            <button type="button">Cold</button>
+            <button type="button">Freezing</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <label for="obs-clouds">CLOUDS</label>
+          <input type="text" id="obs-clouds" placeholder="Clear / Few / Scattered / Broken / Overcast..." autocomplete="off" />
+          <div class="chips" data-target="obs-clouds">
+            <button type="button">Clear</button>
+            <button type="button">Few</button>
+            <button type="button">Scattered</button>
+            <button type="button">Broken</button>
+            <button type="button">Overcast</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <label for="obs-humidity">HUMIDITY</label>
+          <input type="text" id="obs-humidity" placeholder="Dry / Comfortable / Humid / Muggy..." autocomplete="off" />
+          <div class="chips" data-target="obs-humidity">
+            <button type="button">Dry</button>
+            <button type="button">Comfortable</button>
+            <button type="button">Humid</button>
+            <button type="button">Muggy</button>
+            <button type="button">Sticky</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <label for="obs-wind">WIND</label>
+          <input type="text" id="obs-wind" placeholder="Calm / Light breeze / Gusty / Strong..." autocomplete="off" />
+          <div class="chips" data-target="obs-wind">
+            <button type="button">Calm</button>
+            <button type="button">Light breeze</button>
+            <button type="button">Moderate</button>
+            <button type="button">Gusty</button>
+            <button type="button">Strong</button>
+            <button type="button">Howling</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <label for="obs-air">AIR QUALITY</label>
+          <input type="text" id="obs-air" placeholder="Good / Moderate / Poor / Smoky..." autocomplete="off" />
+          <div class="chips" data-target="obs-air">
+            <button type="button">Good</button>
+            <button type="button">Moderate</button>
+            <button type="button">Poor</button>
+            <button type="button">Smoky</button>
+            <button type="button">Hazy</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <label for="obs-notes">NOTES</label>
+          <textarea id="obs-notes" rows="3" placeholder="Anything else you notice..."></textarea>
+        </div>
+
+        <div class="form-section">
+          <span class="field-label" id="photo-label">PHOTO</span>
+          <label class="file-btn" for="obs-photo">ADD PHOTO
+            <input type="file" id="obs-photo" accept="image/*" aria-labelledby="photo-label" />
+          </label>
+          <div id="photo-preview" class="photo-preview" hidden></div>
+        </div>
+
+        <button id="save-obs" class="console-btn" type="button">LOG OBSERVATION</button>
+        <button id="cancel-edit" class="console-btn secondary" type="button" hidden>CANCEL EDIT</button>
+        <button id="delete-location" class="console-btn danger" type="button">DELETE LOCATION</button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="name-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-dismiss="name-modal"></div>
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="name-title">
+      <div class="panel-header">
+        <span class="panel-title" id="name-title">▸ NAME THIS LOCATION</span>
+        <button type="button" class="close-btn" data-dismiss="name-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="dialog-body">
+        <label for="location-name">NAME</label>
+        <input id="location-name" type="text" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Harbour, trailhead, backyard..." />
+        <button type="button" id="location-name-save" class="console-btn">SAVE LOCATION</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-dismiss="confirm-modal"></div>
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="panel-header">
+        <span class="panel-title" id="confirm-title">▸ CONFIRM</span>
+        <button type="button" class="close-btn" data-dismiss="confirm-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="dialog-body">
+        <p id="confirm-message" class="terminal-text"></p>
+        <button type="button" id="confirm-ok" class="console-btn danger">DELETE</button>
+        <button type="button" id="confirm-cancel" class="console-btn secondary">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="notice-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-dismiss="notice-modal"></div>
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="notice-title">
+      <div class="panel-header">
+        <span class="panel-title" id="notice-title">▸ NOTICE</span>
+        <button type="button" class="close-btn" data-dismiss="notice-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="dialog-body">
+        <p id="notice-message" class="terminal-text"></p>
+        <button type="button" id="notice-ok" class="console-btn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="photo-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-dismiss="photo-modal"></div>
+    <div class="photo-frame" role="dialog" aria-modal="true" aria-label="Photo">
+      <button type="button" class="close-btn" id="close-photo" data-dismiss="photo-modal" aria-label="Close photo">✕</button>
+      <img id="modal-img" alt="" />
+      <div id="modal-caption" class="modal-caption"></div>
+    </div>
+  </div>
+
+  <div id="sync-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-dismiss="sync-modal"></div>
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="sync-title">
+      <div class="panel-header">
+        <span class="panel-title" id="sync-title">▸ SYNC</span>
+        <button type="button" class="close-btn" data-dismiss="sync-modal" aria-label="Close sync">✕</button>
+      </div>
+      <div class="dialog-body" id="sync-body"></div>
+    </div>
+  </div>
+
+  <nav class="console-nav" data-inert-root>
+    <button class="nav-btn active" type="button" data-screen="map-screen">
+      <span class="nav-label">MAP</span>
+    </button>
+    <button class="nav-btn" type="button" data-screen="learn-screen">
+      <span class="nav-label">LEARN</span>
+    </button>
+  </nav>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>
